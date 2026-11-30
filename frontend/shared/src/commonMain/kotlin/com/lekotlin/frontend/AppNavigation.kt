@@ -1,4 +1,3 @@
-
 package com.lekotlin.frontend
 
 import androidx.compose.runtime.*
@@ -13,13 +12,8 @@ fun AppNavigation() {
         LoginKey
     )
 
-    val clienteViewModel = remember {
-        ClienteViewModel()
-    }
-
-    val agendamentoViewModel = remember {
-        AgendamentoViewModel()
-    }
+    val clienteViewModel = remember { ClienteViewModel() }
+    val agendamentoViewModel = remember { AgendamentoViewModel() }
 
     var clienteSelecionado by remember {
         mutableStateOf<ClienteResponse?>(null)
@@ -44,7 +38,6 @@ fun AppNavigation() {
         backStack = backStack,
         onBack = { voltar() },
         entryProvider = entryProvider {
-
             entry<LoginKey> {
                 LoginScreen(
                     aoEntrar = { irParaInicio() },
@@ -60,10 +53,8 @@ fun AppNavigation() {
                         SessaoUsuario.encerrarSessao()
                         backStack.clear()
                         backStack.add(LoginKey)
-                        },
-                    aoVoltar = {
-                        voltar()
-                    }
+                    },
+                    aoVoltar = { voltar() }
                 )
             }
 
@@ -87,10 +78,12 @@ fun AppNavigation() {
                 ClienteScreen(
                     aoVoltar = { voltar() },
                     aoNovoCliente = {
+                        clienteViewModel.limparMensagens()
                         clienteSelecionado = null
                         backStack.add(FormularioClienteKey)
                     },
                     aoEditarCliente = { cliente ->
+                        clienteViewModel.limparMensagens()
                         clienteSelecionado = cliente
                         backStack.add(FormularioClienteKey)
                     },

@@ -1,17 +1,26 @@
 package com.lekotlin.frontend
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -27,215 +36,255 @@ fun CadastroScreen(
     var confirmarSenha by remember { mutableStateOf("") }
     var mostrarSenha by remember { mutableStateOf(false) }
 
-    val emailValido = email.trim().matches(
+    val formatoEmail = remember {
         Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
-    )
+    }
+    val emailValido = formatoEmail.matches(email.trim())
+    val carregando = viewModel.carregando
+    val podeCadastrar = nome.isNotBlank() &&
+            emailValido &&
+            senha.length >= 8 &&
+            senha == confirmarSenha &&
+            !carregando
 
-    val formularioValido =
-        nome.isNotBlank() &&
-                emailValido &&
-                senha.length >= 8 &&
-                senha == confirmarSenha
-
-    LaunchedEffect(viewModel.sucesso) {
-        if (viewModel.sucesso) {
-            aoCadastrar()
-        }
+    val cadastrar = {
+        viewModel.cadastrar(nome = nome, email = email, senha = senha)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "Limp Ecologic",
-            style = MaterialTheme.typography.headlineLarge,
-            color = LimpEcologicColors.Azul
-        )
+    LaunchedEffect(viewModel.sucesso) {
+        if (viewModel.sucesso) aoCadastrar()
+    }
 
-        Spacer(Modifier.height(8.dp))
+    val fundo = Brush.verticalGradient(
+        listOf(Color(0xFF0978BB), Color(0xFF086CA9))
+    )
+    val visibilidadeSenha = if (mostrarSenha) {
+        VisualTransformation.None
+    } else {
+        PasswordVisualTransformation()
+    }
 
-        Text(
-            text = "Crie sua conta",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    BoxWithConstraints(Modifier.fillMaxSize().background(fundo)) {
+        val alturaDisponivel = maxHeight
+        val janelaLarga = maxWidth >= 760.dp
+        val larguraFormulario = if (janelaLarga) 520.dp else 360.dp
 
-        Spacer(Modifier.height(32.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier.fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier
+                    .heightIn(min = alturaDisponivel)
+                    .padding(horizontal = 24.dp, vertical = 24.dp)
+                    .widthIn(max = larguraFormulario)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Cadastro",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    text = "Crie sua conta!",
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color.White,
+                    style = if (janelaLarga) {
+                        MaterialTheme.typography.headlineLarge
+                    } else {
+                        MaterialTheme.typography.headlineMedium
+                    },
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
                 )
 
-                OutlinedTextField(
-                    value = nome,
-                    onValueChange = {
-                        nome = it
-                        viewModel.limparMensagens()
-                    },
-                    label = { Text("Nome completo") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    enabled = !viewModel.carregando,
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = ImeAction.Next
+                Spacer(Modifier.height(20.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CampoCadastro(
+                        titulo = "Nome completo",
+                        valor = nome,
+                        aoAlterar = {
+                            nome = it
+                            viewModel.limparMensagens()
+                        },
+                        exemplo = "Ex.: Gabriel Souza Reis",
+                        habilitado = !carregando
                     )
-                )
 
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = {
-                        email = it
-                        viewModel.limparMensagens()
-                    },
-                    label = { Text("E-mail") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    enabled = !viewModel.carregando,
-                    isError = email.isNotBlank() && !emailValido,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Next,
-                        autoCorrectEnabled = false
-                    ),
-                    supportingText = {
-                        if (email.isNotBlank() && !emailValido) {
-                            Text(
-                                "Informe um e-mail válido.",
-                                color = MaterialTheme.colorScheme.error
-                            )
+                    CampoCadastro(
+                        titulo = "E-mail",
+                        valor = email,
+                        aoAlterar = {
+                            email = it
+                            viewModel.limparMensagens()
+                        },
+                        exemplo = "Ex.: gabriel@exemplo.com",
+                        habilitado = !carregando,
+                        tipoTeclado = KeyboardType.Email,
+                        mensagemErro = if (email.isNotBlank() && !emailValido) {
+                            "Informe um e-mail válido."
+                        } else {
+                            null
                         }
-                    }
-                )
+                    )
 
-                OutlinedTextField(
-                    value = senha,
-                    onValueChange = {
-                        senha = it
-                        viewModel.limparMensagens()
-                    },
-                    label = { Text("Senha") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    enabled = !viewModel.carregando,
-                    visualTransformation = if (mostrarSenha) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Next,
-                        autoCorrectEnabled = false
-                    ),
-                    supportingText = {
-                        Text("A senha deve possuir pelo menos 8 caracteres.")
-                    }
-                )
+                    CampoCadastro(
+                        titulo = "Senha",
+                        valor = senha,
+                        aoAlterar = {
+                            senha = it
+                            viewModel.limparMensagens()
+                        },
+                        exemplo = "Pelo menos 8 caracteres",
+                        habilitado = !carregando,
+                        tipoTeclado = KeyboardType.Password,
+                        visualTransformation = visibilidadeSenha,
+                        mensagemErro = if (senha.isNotEmpty() && senha.length < 8) {
+                            "A senha deve ter pelo menos 8 caracteres."
+                        } else {
+                            null
+                        }
+                    )
 
-                OutlinedTextField(
-                    value = confirmarSenha,
-                    onValueChange = {
-                        confirmarSenha = it
-                        viewModel.limparMensagens()
-                    },
-                    label = { Text("Confirmar senha") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    enabled = !viewModel.carregando,
-                    isError = confirmarSenha.isNotBlank() &&
-                            senha != confirmarSenha,
-                    visualTransformation = if (mostrarSenha) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                        autoCorrectEnabled = false
-                    ),
-                    trailingIcon = {
-                        TextButton(
-                            onClick = {
-                                mostrarSenha = !mostrarSenha
-                            }
+                    CampoCadastro(
+                        titulo = "Confirmar senha",
+                        valor = confirmarSenha,
+                        aoAlterar = {
+                            confirmarSenha = it
+                            viewModel.limparMensagens()
+                        },
+                        exemplo = "Digite a senha novamente",
+                        habilitado = !carregando,
+                        tipoTeclado = KeyboardType.Password,
+                        visualTransformation = visibilidadeSenha,
+                        mensagemErro = if (
+                            confirmarSenha.isNotEmpty() && senha != confirmarSenha
                         ) {
-                            Text(
-                                if (mostrarSenha) "Ocultar" else "Mostrar"
-                            )
+                            "As senhas não coincidem."
+                        } else {
+                            null
+                        },
+                        aoConcluir = {
+                            if (podeCadastrar) cadastrar()
                         }
-                    },
-                    supportingText = {
-                        if (confirmarSenha.isNotBlank() &&
-                            senha != confirmarSenha
-                        ) {
-                            Text(
-                                "As senhas não coincidem.",
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                )
+                    )
+                }
+
+                TextButton(
+                    onClick = { mostrarSenha = !mostrarSenha },
+                    enabled = !carregando,
+                    modifier = Modifier.align(Alignment.End),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(if (mostrarSenha) "Ocultar senhas" else "Mostrar senhas")
+                }
 
                 viewModel.erro?.let { erro ->
                     Text(
                         text = erro,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
+                        modifier = Modifier.fillMaxWidth()
+                            .background(Color(0xFFFFE8E8), RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        color = Color(0xFF8C1720)
                     )
+                    Spacer(Modifier.height(8.dp))
                 }
 
-                Button(
-                    onClick = {
-                        viewModel.cadastrar(
-                            nome = nome,
-                            email = email,
-                            senha = senha
-                        )
-                    },
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = formularioValido && !viewModel.carregando
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (viewModel.carregando) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
+                    Button(
+                        onClick = cadastrar,
+                        enabled = podeCadastrar,
+                        modifier = Modifier.widthIn(min = 140.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LimpEcologicColors.Verde,
+                            contentColor = LimpEcologicColors.Texto,
+                            disabledContainerColor = Color(0xFFCFE3BB),
+                            disabledContentColor = LimpEcologicColors.Texto
                         )
-                    } else {
-                        Text("Criar conta")
+                    ) {
+                        Text(
+                            text = if (carregando) "Cadastrando..." else "Cadastrar",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Button(
+                        onClick = aoVoltar,
+                        enabled = !carregando,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF064C80),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Voltar para o login")
                     }
                 }
-
-                HorizontalDivider()
-
-                Text(
-                    text = "Já possui uma conta?",
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-
-                TextButton(
-                    onClick = aoVoltar,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !viewModel.carregando
-                ) {
-                    Text("Voltar para o login")
-                }
             }
+        }
+    }
+}
+
+@Composable
+private fun CampoCadastro(
+    titulo: String,
+    valor: String,
+    aoAlterar: (String) -> Unit,
+    exemplo: String,
+    habilitado: Boolean,
+    tipoTeclado: KeyboardType = KeyboardType.Text,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    mensagemErro: String? = null,
+    aoConcluir: (() -> Unit)? = null
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = titulo,
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge
+        )
+
+        OutlinedTextField(
+            value = valor,
+            onValueChange = aoAlterar,
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = titulo
+            },
+            placeholder = { Text(exemplo, maxLines = 1) },
+            shape = RoundedCornerShape(28.dp),
+            enabled = habilitado,
+            isError = mensagemErro != null,
+            singleLine = true,
+            visualTransformation = visualTransformation,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                disabledContainerColor = Color(0xFFE9EFF4),
+                errorContainerColor = Color.White,
+                focusedBorderColor = Color(0xFF92DAFF),
+                unfocusedBorderColor = Color.Transparent
+            ),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = tipoTeclado,
+                imeAction = if (aoConcluir == null) ImeAction.Next else ImeAction.Done,
+                autoCorrectEnabled = false
+            ),
+            keyboardActions = if (aoConcluir == null) {
+                KeyboardActions.Default
+            } else {
+                KeyboardActions(onDone = { aoConcluir() })
+            }
+        )
+
+        if (mensagemErro != null) {
+            Text(
+                text = mensagemErro,
+                color = Color(0xFFFFE4E4),
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }
