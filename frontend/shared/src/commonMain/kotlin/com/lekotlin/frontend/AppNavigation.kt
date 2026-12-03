@@ -7,21 +7,12 @@ import androidx.navigation3.ui.NavDisplay
 
 @Composable
 fun AppNavigation() {
-    val backStack = rememberNavBackStack(
-        navigationSavedState,
-        LoginKey
-    )
-
+    val backStack = rememberNavBackStack(navigationSavedState, LoginKey)
     val clienteViewModel = remember { ClienteViewModel() }
     val agendamentoViewModel = remember { AgendamentoViewModel() }
 
-    var clienteSelecionado by remember {
-        mutableStateOf<ClienteResponse?>(null)
-    }
-
-    var agendamentoSelecionado by remember {
-        mutableStateOf<AgendamentoResponse?>(null)
-    }
+    var clienteSelecionado by remember { mutableStateOf<ClienteResponse?>(null) }
+    var agendamentoSelecionado by remember { mutableStateOf<AgendamentoResponse?>(null) }
 
     fun voltar() {
         if (backStack.size > 1) {
@@ -41,9 +32,7 @@ fun AppNavigation() {
             entry<LoginKey> {
                 LoginScreen(
                     aoEntrar = { irParaInicio() },
-                    aoCadastrar = {
-                        backStack.add(CadastroKey)
-                    }
+                    aoCadastrar = { backStack.add(CadastroKey) }
                 )
             }
 
@@ -60,18 +49,19 @@ fun AppNavigation() {
 
             entry<HomeKey> {
                 HomeScreen(
-                    aoClientes = {
-                        backStack.add(ClientesKey)
-                    },
-                    aoAgendamentos = {
-                        backStack.add(AgendamentosKey)
-                    },
+                    aoClientes = { backStack.add(ClientesKey) },
+                    aoAgendamentos = { backStack.add(AgendamentosKey) },
                     aoSair = {
                         SessaoUsuario.encerrarSessao()
                         backStack.clear()
                         backStack.add(LoginKey)
-                    }
+                    },
+                    aoAmbiente = { backStack.add(AmbienteKey) }
                 )
+            }
+
+            entry<AmbienteKey> {
+                AmbienteScreen(aoVoltar = { voltar() })
             }
 
             entry<ClientesKey> {

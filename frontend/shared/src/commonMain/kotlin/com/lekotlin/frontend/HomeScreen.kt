@@ -23,13 +23,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 
-private enum class IconeHome { Agenda, Clientes, EmBreve }
+private enum class IconeHome { Agenda, Clientes, Ambiente, EmBreve }
 
 @Composable
 fun HomeScreen(
     aoClientes: () -> Unit,
     aoAgendamentos: () -> Unit,
-    aoSair: () -> Unit
+    aoSair: () -> Unit,
+    aoAmbiente: () -> Unit
 ) {
     val nome = SessaoUsuario.nome?.takeIf { it.isNotBlank() } ?: "usuário"
     val azul = LimpEcologicColors.AzulClaro
@@ -39,12 +40,7 @@ fun HomeScreen(
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             if (maxWidth >= 760.dp) {
-                HomeLayoutAmplo(
-                    nome = nome,
-                    aoClientes = aoClientes,
-                    aoAgendamentos = aoAgendamentos,
-                    aoSair = aoSair
-                )
+                HomeLayoutAmplo(nome, aoClientes, aoAgendamentos, aoSair, aoAmbiente)
                 return@BoxWithConstraints
             }
 
@@ -88,11 +84,18 @@ fun HomeScreen(
                         AtalhoHome("Agenda", IconeHome.Agenda, Modifier.weight(1f), aoAgendamentos)
                         AtalhoHome("Clientes", IconeHome.Clientes, Modifier.weight(1f), aoClientes)
                     }
-                    repeat(2) {
-                        Row(Modifier.fillMaxWidth()) {
-                            repeat(2) {
-                                AtalhoHome("Em breve", IconeHome.EmBreve, Modifier.weight(1f))
-                            }
+                    Row(Modifier.fillMaxWidth()) {
+                        AtalhoHome(
+                            "Ambiente de secagem",
+                            IconeHome.Ambiente,
+                            Modifier.weight(1f),
+                            aoAmbiente
+                        )
+                        AtalhoHome("Em breve", IconeHome.EmBreve, Modifier.weight(1f))
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        repeat(2) {
+                            AtalhoHome("Em breve", IconeHome.EmBreve, Modifier.weight(1f))
                         }
                     }
                 }
@@ -116,11 +119,12 @@ private fun AtalhoHome(
     titulo: String,
     icone: IconeHome,
     modifier: Modifier,
-    aoClicar: (() -> Unit)? = null
+    aoClicar: (() -> Unit)? = null,
+    ativo: Boolean = aoClicar != null
 ) {
     val azul = LimpEcologicColors.AzulClaro
     val forma = RoundedCornerShape(9.dp)
-    val corIcone = if (aoClicar == null) LimpEcologicColors.Texto else Color.White
+    val corIcone = if (ativo) Color.White else LimpEcologicColors.Texto
     val acao = if (aoClicar == null) Modifier else
         Modifier.clickable(role = Role.Button, onClick = aoClicar)
 
@@ -131,7 +135,7 @@ private fun AtalhoHome(
         ) {
             Box(
                 modifier = Modifier.size(52.dp)
-                    .background(if (aoClicar == null) Color(0xFFD0D0D0) else azul, forma),
+                    .background(if (ativo) azul else Color(0xFFD0D0D0), forma),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(Modifier.size(28.dp)) {
@@ -158,6 +162,12 @@ private fun AtalhoHome(
                             drawCircle(corIcone, 3.5f * u, Offset(12 * u, 7 * u), style = Stroke(traco))
                             drawOval(corIcone, Offset(5 * u, 13 * u), Size(14 * u, 8 * u), style = Stroke(traco))
                         }
+                        IconeHome.Ambiente -> {
+                            linha(12, 4, 12, 16)
+                            drawCircle(corIcone, 3.5f * u, Offset(12 * u, 18 * u))
+                            linha(15, 6, 18, 6)
+                            linha(15, 10, 18, 10)
+                        }
                         IconeHome.EmBreve -> {
                             drawCircle(corIcone, 7 * u, Offset(14 * u, 14 * u), style = Stroke(traco))
                             linha(14, 3, 14, 7)
@@ -173,7 +183,7 @@ private fun AtalhoHome(
             Spacer(Modifier.height(6.dp))
             Text(
                 titulo,
-                color = if (aoClicar == null) LimpEcologicColors.Texto else azul,
+                color = if (ativo) azul else LimpEcologicColors.Texto,
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center
             )
@@ -186,7 +196,8 @@ private fun HomeLayoutAmplo(
     nome: String,
     aoClientes: () -> Unit,
     aoAgendamentos: () -> Unit,
-    aoSair: () -> Unit
+    aoSair: () -> Unit,
+    aoAmbiente: () -> Unit
 ) {
     val azul = LimpEcologicColors.AzulClaro
 
@@ -212,15 +223,12 @@ private fun HomeLayoutAmplo(
                     Text(
                         text = buildAnnotatedString {
                             append("Seja bem-vindo(a), ")
-                            withStyle(SpanStyle(color = azul)) {
-                                append(nome)
-                            }
+                            withStyle(SpanStyle(color = azul)) { append(nome) }
                             append("!")
                         },
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
-
                     Text(
                         text = "O que você quer ver agora?",
                         style = MaterialTheme.typography.bodyLarge
@@ -241,42 +249,37 @@ private fun HomeLayoutAmplo(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                CartaoAtalhoHome(
-                    titulo = "Agenda",
-                    simbolo = "▦",
-                    modifier = Modifier.weight(1f),
-                    aoClicar = aoAgendamentos
-                )
-
-                CartaoAtalhoHome(
-                    titulo = "Clientes",
-                    simbolo = "♙",
-                    modifier = Modifier.weight(1f),
-                    aoClicar = aoClientes
-                )
+                CartaoAtalhoHome("Agenda", "▦", Modifier.weight(1f), aoAgendamentos)
+                CartaoAtalhoHome("Clientes", "♙", Modifier.weight(1f), aoClientes)
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                repeat(4) {
+                Card(
+                    onClick = aoAmbiente,
+                    modifier = Modifier.weight(1f),
+                    colors = CardDefaults.cardColors(containerColor = azul.copy(alpha = 0.08f))
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AtalhoHome("Ambiente de secagem", IconeHome.Ambiente, Modifier, ativo = true)
+                    }
+                }
+
+                repeat(3) {
                     Card(
                         modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(
-                            containerColor = LimpEcologicColors.Cinza
-                        )
+                        colors = CardDefaults.cardColors(containerColor = LimpEcologicColors.Cinza)
                     ) {
                         Box(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp)
-                                .padding(12.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            AtalhoHome(
-                                titulo = "Em breve",
-                                icone = IconeHome.EmBreve,
-                                modifier = Modifier
-                            )
+                            AtalhoHome("Em breve", IconeHome.EmBreve, Modifier)
                         }
                     }
                 }
@@ -298,29 +301,19 @@ private fun CartaoAtalhoHome(
         onClick = aoClicar,
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = azul.copy(alpha = 0.08f)
-        )
+        colors = CardDefaults.cardColors(containerColor = azul.copy(alpha = 0.08f))
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth()
-                .heightIn(min = 144.dp)
-                .padding(22.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 144.dp).padding(22.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(48.dp)
-                    .background(azul, RoundedCornerShape(12.dp)),
+                modifier = Modifier.size(48.dp).background(azul, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = simbolo,
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineSmall
-                )
+                Text(simbolo, color = Color.White, style = MaterialTheme.typography.headlineSmall)
             }
-
             Text(
                 text = titulo,
                 modifier = Modifier.weight(1f),
@@ -328,12 +321,7 @@ private fun CartaoAtalhoHome(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-
-            Text(
-                text = "›",
-                color = LimpEcologicColors.Azul,
-                style = MaterialTheme.typography.headlineMedium
-            )
+            Text("›", color = LimpEcologicColors.Azul, style = MaterialTheme.typography.headlineMedium)
         }
     }
 }

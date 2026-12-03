@@ -1,4 +1,3 @@
-
 package com.lekotlin.frontend
 
 import androidx.navigation3.runtime.NavKey
@@ -21,6 +20,9 @@ data object CadastroKey : NavigationKey
 data object HomeKey : NavigationKey
 
 @Serializable
+data object AmbienteKey : NavigationKey
+
+@Serializable
 data object ClientesKey : NavigationKey
 
 @Serializable
@@ -38,13 +40,11 @@ val navigationSavedState = SavedStateConfiguration {
             subclass(LoginKey::class, LoginKey.serializer())
             subclass(CadastroKey::class, CadastroKey.serializer())
             subclass(HomeKey::class, HomeKey.serializer())
+            subclass(AmbienteKey::class, AmbienteKey.serializer())
             subclass(ClientesKey::class, ClientesKey.serializer())
             subclass(FormularioClienteKey::class, FormularioClienteKey.serializer())
             subclass(AgendamentosKey::class, AgendamentosKey.serializer())
-            subclass(
-                FormularioAgendamentoKey::class,
-                FormularioAgendamentoKey.serializer()
-            )
+            subclass(FormularioAgendamentoKey::class, FormularioAgendamentoKey.serializer())
         }
     }
 }
