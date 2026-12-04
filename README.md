@@ -139,3 +139,11 @@ O broker usado na demonstração é público e destinado a testes. Publique nele
 O endpoint de consulta da última medição retorna **204** enquanto não houver uma leitura. A partir da pasta `backend`, execute `.\gradlew.bat test` para rodar os testes disponíveis. O projeto inclui um teste de inicialização do contexto Spring, que usa a configuração do backend.
 
 A versão Web e o fluxo simulado de IoT foram validados. Desktop, Android e iOS constam na estrutura do projeto e têm procedimentos de execução próprios.
+
+## Considerações finais
+
+O Limp Ecologic foi desenvolvido para facilitar a organização dos serviços de higienização de estofados. A aplicação reúne o cadastro de clientes, o gerenciamento de agendamentos e o acompanhamento das condições do ambiente de secagem.
+
+O projeto integrou a interface em Kotlin Multiplatform à API REST em Spring Boot. Os dados de usuários, clientes e agendamentos são armazenados no MySQL, e o acesso às rotas protegidas utiliza autenticação por JWT.
+
+A versão Web e o fluxo de monitoramento simulado foram validados. Na demonstração, as leituras de temperatura e umidade do sensor no Wokwi chegaram à tela **Ambiente de secagem** por meio de MQTT, da ponte Python e da API. A validação com o ESP32 e o DHT11 físicos fica como próxima etapa.
