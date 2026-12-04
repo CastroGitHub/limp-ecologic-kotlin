@@ -1,6 +1,6 @@
 # Limp Ecologic
 
-Sistema de gestão para uma empresa de higienização de estofados. Reúne o cadastro de clientes, a organização de visitas e o acompanhamento da temperatura e da umidade do ambiente de secagem.
+Sistema de gestão para uma empresa de higienização de estofados. Reúne o cadastro de clientes, a organização de agendamentos e o acompanhamento da temperatura e da umidade do ambiente de secagem.
 
 **Integrante:** Gabriel de Castro Silva  
 **Instituição:** Fatec Itaquera — Desenvolvimento de Software Multiplataforma (DSM)  
